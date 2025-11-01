@@ -11,13 +11,13 @@ class GetVendorExtraServicesByID {
     if (json['data'] != null) {
       data = <Data>[];
       json['data'].forEach((v) {
-        data!.add(new Data.fromJson(v));
+        data!.add(Data.fromJson(v));
       });
     }
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
+    final Map<String, dynamic> data = Map<String, dynamic>();
     data['status'] = this.status;
     data['message'] = this.message;
     if (this.data != null) {
@@ -30,18 +30,21 @@ class GetVendorExtraServicesByID {
 class Data {
   String? s0;
   String? service;
+  String? id;
 
-  Data({this.s0, this.service});
+  Data({this.s0, this.service, this.id});
 
   Data.fromJson(Map<String, dynamic> json) {
     s0 = json['0'];
     service = json['service'];
+    id = json['id']; // Make sure this matches the key in your JSON
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
+    final Map<String, dynamic> data = Map<String, dynamic>();
     data['0'] = this.s0;
     data['service'] = this.service;
+    data['id'] = this.id; // Make sure this matches how you want it in the output JSON
     return data;
   }
 }

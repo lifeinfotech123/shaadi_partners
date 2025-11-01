@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 class CustomTextField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
-  final bool isPassword;
+  final bool obscureText;
   final Widget? prefixIcon;
+  final Widget? suffixIcon;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
   final TextInputType keyboardType;
@@ -15,8 +16,9 @@ class CustomTextField extends StatelessWidget {
     super.key,
     required this.label,
     required this.controller,
-    this.isPassword = false,
+    this.obscureText = false,
     this.prefixIcon,
+    this.suffixIcon,
     this.validator,
     this.onChanged,
     this.keyboardType = TextInputType.text,
@@ -29,7 +31,7 @@ class CustomTextField extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: TextFormField(
         controller: controller,
-        obscureText: isPassword,
+        obscureText: obscureText,
         validator: validator,
         onChanged: onChanged,
         keyboardType: keyboardType,
@@ -41,13 +43,11 @@ class CustomTextField extends StatelessWidget {
           labelText: label,
           hintText: hintText,
           prefixIcon: prefixIcon, // Directly assign the prefixIcon here
-          suffixIcon: isPassword
-              ? Icon(Icons.remove_red_eye, color: Theme.of(context).primaryColor)
-              : null,
+          suffixIcon: suffixIcon, // Use the passed suffixIcon here
           filled: true,
           fillColor: Colors.grey[50],
           labelStyle: TextStyle(
-            color: Theme.of(context).primaryColor,
+            color: Colors.pinkAccent,
             fontSize: 14,
           ),
           enabledBorder: OutlineInputBorder(

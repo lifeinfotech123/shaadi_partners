@@ -6,9 +6,9 @@ class GetDataByVendorID {
   GetDataByVendorID({this.status, this.message, this.data});
 
   GetDataByVendorID.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    message = json['message'];
-    data = json['data'] != null ? new Data.fromJson(json['data']) : null;
+    status = json['status']?.toString();
+    message = json['message']?.toString();
+    data = json['data'] != null ? Data.fromJson(json['data']) : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -33,7 +33,7 @@ class Data {
   String? s7;
   String? s8;
   String? n9;
-  String? s10;
+  String? n10;
   String? s11;
   String? s12;
   String? s13;
@@ -69,102 +69,111 @@ class Data {
   String? planEnd;
   String? dor;
   String? status;
+  String? state_name;
 
-  Data(
-      {this.s0,
-        this.s1,
-        this.s2,
-        this.s3,
-        this.s4,
-        this.s5,
-        this.s6,
-        this.s7,
-        this.s8,
-        this.n9,
-        this.s10,
-        this.s11,
-        this.s12,
-        this.s13,
-        this.s14,
-        this.s15,
-        this.s16,
-        this.s17,
-        this.s18,
-        this.s19,
-        this.s20,
-        this.s21,
-        this.s22,
-        this.vid,
-        this.name,
-        this.email,
-        this.number,
-        this.pan,
-        this.addhar,
-        this.state,
-        this.categoryId,
-        this.districtName,
-        this.adminSubcat,
-        this.aboutYou,
-        this.interests,
-        this.pic,
-        this.instagram,
-        this.facebook,
-        this.youtube,
-        this.twitter,
-        this.price,
-        this.planId,
-        this.planStart,
-        this.planEnd,
-        this.dor,
-        this.status});
+  Data({
+    this.s0,
+    this.s1,
+    this.s2,
+    this.s3,
+    this.s4,
+    this.s5,
+    this.s6,
+    this.s7,
+    this.s8,
+    this.n9,
+    this.n10,
+    this.s11,
+    this.s12,
+    this.s13,
+    this.s14,
+    this.s15,
+    this.s16,
+    this.s17,
+    this.s18,
+    this.s19,
+    this.s20,
+    this.s21,
+    this.s22,
+    this.vid,
+    this.name,
+    this.email,
+    this.number,
+    this.pan,
+    this.addhar,
+    this.state,
+    this.categoryId,
+    this.districtName,
+    this.adminSubcat,
+    this.aboutYou,
+    this.interests,
+    this.pic,
+    this.instagram,
+    this.facebook,
+    this.youtube,
+    this.twitter,
+    this.price,
+    this.planId,
+    this.planStart,
+    this.planEnd,
+    this.dor,
+    this.status,
+    this.state_name
+  });
 
   Data.fromJson(Map<String, dynamic> json) {
-    s0 = json['0'];
-    s1 = json['1'];
-    s2 = json['2'];
-    s3 = json['3'];
-    s4 = json['4'];
-    s5 = json['5'];
-    s6 = json['6'];
-    s7 = json['7'];
-    s8 = json['8'];
-    n9 = json['9'];
-    s10 = json['10'];
-    s11 = json['11'];
-    s12 = json['12'];
-    s13 = json['13'];
-    s14 = json['14'];
-    s15 = json['15'];
-    s16 = json['16'];
-    s17 = json['17'];
-    s18 = json['18'];
-    s19 = json['19'];
-    s20 = json['20'];
-    s21 = json['21'];
-    s22 = json['22'];
-    vid = json['vid'];
-    name = json['name'];
-    email = json['email'];
-    number = json['number'];
-    pan = json['pan'];
-    addhar = json['addhar'];
-    state = json['state'];
-    categoryId = json['category_id'];
-    districtName = json['district_name'];
-    adminSubcat = json['admin_subcat'];
-    aboutYou = json['about_you'];
-    interests = json['interests'];
-    pic = json['pic'];
-    instagram = json['instagram'];
-    facebook = json['facebook'];
-    youtube = json['youtube'];
-    twitter = json['twitter'];
-    price = json['price'];
-    planId = json['plan_id'];
-    planStart = json['plan_start'];
-    planEnd = json['plan_end'];
-    dor = json['dor'];
-    status = json['status'];
+    try {
+      s0 = json['0']?.toString();
+      s1 = json['1']?.toString();
+      s2 = json['2']?.toString();
+      s3 = json['3']?.toString();
+      s4 = json['4']?.toString();
+      s5 = json['5']?.toString();
+      s6 = json['6']?.toString();
+      s7 = json['7']?.toString();
+      s8 = json['8']?.toString();
+      n9 = json['9']?.toString();
+      n10 = json['10']?.toString();
+      s11 = json['11']?.toString();
+      s12 = json['12']?.toString();
+      s13 = json['13']?.toString();
+      s14 = json['14']?.toString();
+      s15 = json['15']?.toString();
+      s16 = json['16']?.toString();
+      s17 = json['17']?.toString();
+      s18 = json['18']?.toString();
+      s19 = json['19']?.toString();
+      s20 = json['20']?.toString();
+      s21 = json['21']?.toString();
+      s22 = json['22']?.toString();
+      vid = json['vid']?.toString();
+      name = json['name']?.toString();
+      email = json['email']?.toString();
+      number = json['number']?.toString();
+      pan = json['pan']?.toString();
+      addhar = json['addhar']?.toString();
+      state = json['state']?.toString();
+      categoryId = json['category_id']?.toString();
+      districtName = json['district_name']?.toString();
+      adminSubcat = json['admin_subcat']?.toString();
+      aboutYou = json['about_you']?.toString();
+      interests = json['interests']?.toString();
+      pic = json['pic']?.toString();
+      instagram = json['instagram']?.toString();
+      facebook = json['facebook']?.toString();
+      youtube = json['youtube']?.toString();
+      twitter = json['twitter']?.toString();
+      price = json['price']?.toString();
+      planId = json['plan_id']?.toString();
+      planStart = json['plan_start']?.toString();
+      planEnd = json['plan_end']?.toString();
+      dor = json['dor']?.toString();
+      status = json['status']?.toString();
+      state_name = json['state_name']?.toString();
+    } catch (e) {
+      print('Error parsing Data model: $e');
+      print(json);
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -179,7 +188,7 @@ class Data {
     data['7'] = this.s7;
     data['8'] = this.s8;
     data['9'] = this.n9;
-    data['10'] = this.s10;
+    data['10'] = this.n10;
     data['11'] = this.s11;
     data['12'] = this.s12;
     data['13'] = this.s13;
@@ -215,6 +224,7 @@ class Data {
     data['plan_end'] = this.planEnd;
     data['dor'] = this.dor;
     data['status'] = this.status;
+    data['state_name'] = this.state_name;
     return data;
   }
 }

@@ -1,19 +1,22 @@
 
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart'as http;
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:progress_stepper/progress_stepper.dart';
 import 'package:provider/provider.dart';
+import 'package:shadi_flutter_master/provider/payment_provider.dart';
 import 'package:shadi_flutter_master/view/VendorRegistrationForm/showPlanDataStepFour.dart';
+import 'package:shadi_flutter_master/widgets/primary_button.dart';
 import '../../model/city_data.dart';
-import '../../model/filterdata_by_categoryID.dart';
 import '../../model/state_data.dart';
 import '../../provider/vendor_registration_provider.dart';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/main_app_button.dart';
-import '../dashboaard/dashboard.dart';
 
 class VendorRegistrationForm extends StatefulWidget {
   const VendorRegistrationForm({Key? key}) : super(key: key);
@@ -47,8 +50,10 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
     // Defer execution until after the widget is built
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Provider.of<VendorRegistrationProvider>(context, listen: false).fetchStateData();
-      Provider.of<VendorRegistrationProvider>(context, listen: false)
+      Provider.of<PaymentProvider>(context, listen: false)
           .fetchVendorPlanStepFour();
+      // Provider.of<VendorRegistrationProvider>(context, listen: false).fetchSubCategories(selectedCategory!);
+
     });
     final provider = Provider.of<VendorRegistrationProvider>(context, listen: false);
     provider.showCategoryData();
@@ -71,13 +76,11 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.pink,
-        title: const Text('Vendor Registration'),
-        leading: IconButton(
-            onPressed: () {
-              Get.to(ShadiDashBoard());
-            },
-            icon: Icon(Icons.add)
-        ),
+        title: const Text('Vendor Registration',style: TextStyle(color: Colors.white),),
+       automaticallyImplyLeading: false,
+        // actions: [IconButton(onPressed: (){
+        //   Get.to(Demo());
+        // }, icon: Icon(Icons.add_box))],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
@@ -95,7 +98,12 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
                 progressColor: Colors.pink.shade200,
               ),
             ),
-
+            // BeautifulStepper(
+            //   currentStep: 0,
+            //   stepCount: 4,
+            //   activeColor: Colors.pinkAccent,
+            //   backgroundColor: Colors.grey[100],
+            // ),
             // Step content
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
@@ -115,24 +123,36 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
 
 
 
-  Widget _buildTextField(String label, TextEditingController controller, {bool isPassword = false, IconData? prefixIcon}) {
+  Widget _buildTextField(
+      String label,
+      TextEditingController controller, {
+        bool isPassword = false,
+        IconData? prefixIcon,
+        TextInputType keyboardType = TextInputType.text,
+        List<TextInputFormatter>? inputFormatters,
+        String? Function(String?)? validator,
+      }) {
     return CustomTextField(
-      controller: controller, label: label,
+      controller: controller,
+      label: label,
+      // isPassword: isPassword,
+      // prefixIcon: prefixIcon,
+      keyboardType: keyboardType,
+      // inputFormatters: inputFormatters,
+      validator: validator,
     );
   }
 
 
+
   //-------------------------------Step 1------------------------
-  Widget stepOne(){
+  Widget stepOne() {
     final provider = Provider.of<VendorRegistrationProvider>(context, listen: false);
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 40),
-
-          const SizedBox(height: 20),
           // District Dropdown
           DropdownButtonFormField<String>(
             decoration: const InputDecoration(
@@ -150,12 +170,8 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
               });
               if (newValue != null) {
                 await provider.fetchCityData(newValue);
-                // Do not call setState here, UI will update via provider.notifyListeners()
               }
-              print("Selected State ID: $newValue");
             },
-
-
             items: provider.states.map<DropdownMenuItem<String>>((StateData state) {
               return DropdownMenuItem<String>(
                 value: state.sid,
@@ -172,11 +188,6 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
               if (provider.isLoading) {
                 return const Center(child: CircularProgressIndicator());
               }
-
-              if (provider.errorMessage != null) {
-                return Text(provider.errorMessage!);
-              }
-
               return DropdownButtonFormField<String>(
                 decoration: const InputDecoration(
                   border: OutlineInputBorder(),
@@ -189,11 +200,10 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
                   setState(() {
                     selectedCityId = newValue;
                   });
-                  print("Selected City ID: $newValue");
                 },
                 items: provider.cities.map<DropdownMenuItem<String>>((CityData city) {
                   return DropdownMenuItem<String>(
-                    value: city.did,
+                    value: city.districtName,
                     child: Text(city.districtName ?? 'Unknown'),
                   );
                 }).toList(),
@@ -207,17 +217,15 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
             },
           ),
 
-          SizedBox(height: 10,),
+          const SizedBox(height: 10),
+
           Consumer<VendorRegistrationProvider>(
             builder: (context, provider, child) {
               if (provider.categoryData == null) {
-                return Center(
-                  child: CircularProgressIndicator(),
-                );
+                return const Center(child: CircularProgressIndicator());
               }
-
               return DropdownButtonFormField<String>(
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Select Category',
                   border: OutlineInputBorder(),
                 ),
@@ -231,34 +239,85 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
                     [],
                 onChanged: (value) {
                   provider.selectedCategory = value;
+                  provider.fetchSubCategories(value!);
                   provider.notifyListeners();
                 },
               );
             },
           ),
 
-
-
-
           const SizedBox(height: 32),
 
-          const SizedBox(height: 20),
+          _buildTextField(
+            'Email Address',
+            emailController,
+            prefixIcon: Icons.email,
+            keyboardType: TextInputType.emailAddress,
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter an email';
+              }
+              final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+              if (!emailRegex.hasMatch(value)) {
+                return 'Enter a valid email address';
+              }
+              return null;
+            },
+          ),
+
           const SizedBox(height: 16),
-          _buildTextField('Email Address', emailController, prefixIcon: Icons.email),
-          const SizedBox(height: 16),
+
           _buildTextField('Name', nameController, prefixIcon: Icons.account_circle),
+
           const SizedBox(height: 16),
-          _buildTextField('Mobile Number', mobileController, prefixIcon: Icons.phone),
+
+          // _buildTextField(
+          //   'Mobile Number',
+          //   mobileController,
+          //   prefixIcon: Icons.phone,
+          //   keyboardType: TextInputType.number,
+          //   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          //   validator: (value) {
+          //     if (value == null || value.isEmpty) {
+          //       return 'Please enter a mobile number';
+          //     }
+          //     if (value.length != 10) {
+          //       return 'Mobile number must be 10 digits';
+          //     }
+          //     return null;
+          //   },
+          // ),
+          CustomTextField(label: 'Mobile No', controller: mobileController,
+    validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter a mobile number';
+        }
+        if (value.length != 10) {
+          return 'Mobile number must be 10 digits';
+        }
+        return null;
+      },
+            prefixIcon:Icon(Icons.phone,color: Colors.pink.shade200,),
+              keyboardType: TextInputType.number,
+              // inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
+
           const SizedBox(height: 16),
-          _buildTextField('Password', passwordController, prefixIcon: Icons.lock, isPassword: true),
+
+          _buildTextField(
+            'Password',
+            passwordController,
+            prefixIcon: Icons.lock,
+            isPassword: true,
+          ),
 
           const SizedBox(height: 32),
+
           Consumer<VendorRegistrationProvider>(
             builder: (context, provider, child) {
               if (provider.isLoading) {
                 return const Center(child: CircularProgressIndicator());
               }
-
               return MainAppButton(
                 text: 'Submit',
                 onPressed: () async {
@@ -289,16 +348,17 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
                         categoryId: category,
                       );
 
-                      // Check registration status after the API call
                       if (provider.registrationStatus == RegistrationStatus.success) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Registration successful!')),
                         );
-                        // Move to next step only on successful registration
                         provider.nextStep();
                       } else if (provider.errorMessage != null) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(provider.errorMessage!)),
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Email or Number Might be Existing')),
                         );
                       }
                     } catch (e) {
@@ -311,17 +371,16 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
               );
             },
           ),
-
         ],
       ),
     );
   }
 
 
+
   //-------------------------------Step 2------------------------
   Widget stepTwo() {
     final provider = Provider.of<VendorRegistrationProvider>(context);
-
     return Container(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -343,8 +402,17 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
           const SizedBox(height: 24),
 
           // Specializations Section
-          _buildSpecializationsSection(provider),
-
+          Consumer<VendorRegistrationProvider>(
+            builder: (context, provider, child) {
+              if (provider.isLoading) {
+                return Center(child: CircularProgressIndicator());
+              } else if (provider.errorMessage != null && provider.errorMessage!.isNotEmpty) {
+                return Center(child: Text('Error: ${provider.errorMessage}'));
+              } else {
+                return _buildSpecializationsSection(provider);
+              }
+            },
+          ),
           const SizedBox(height: 24),
 
           // About Section
@@ -353,27 +421,75 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
           const SizedBox(height: 24),
 
           // Image Picker Section
-          GestureDetector(
-            onTap: () => _showImagePickerDialog(context),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withOpacity(0.1),
-                    spreadRadius: 1,
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Text('Picke Image'),
+        GestureDetector(
+          onTap: () => _showImagePickerDialog(context),
+          child: Container(
+            padding: const EdgeInsets.all(30),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.grey.withOpacity(0.1),
+                  spreadRadius: 1,
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Center(
+              child: Consumer<VendorRegistrationProvider>(
+                builder: (context, provider, child) {
+                  if (kIsWeb) {
+                    // Show image for web platform
+                    if (provider.webImageUrl != null) {
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          provider.webImageUrl!,
+                          width: 200,
+                          height: 200,
+                          fit: BoxFit.cover,
+                        ),
+                      );
+                    }
+                  } else {
+                    // Show image for mobile platforms
+                    if (provider.selectedImage != null) {
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(
+                          File(provider.selectedImage!.path),
+                          width: 200,
+                          height: 200,
+                          fit: BoxFit.cover,
+                        ),
+                      );
+                    }
+                  }
+
+                  // Show placeholder when no image is selected
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.add_photo_alternate,
+                        size: 50,
+                        color: Colors.grey[600],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Upload Your Profile Photo',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
+        ),
+
 
           const SizedBox(height: 24),
 
@@ -393,11 +509,11 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
                         style: const TextStyle(color: Colors.red),
                       ),
                     ),
+
                   MainAppButton(
                     text: 'Submit',
                     onPressed: () async {
                       final success = await provider.registerVendorStepTwo(
-                        vendorId: 'YOUR_VENDOR_ID', // Get this from previous step
                         instagram: instagramController.text,
                         facebook: facebookController.text,
                         youtube: youtubeController.text,
@@ -407,16 +523,23 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
 
                       if (success) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Profile updated successfully!')),
+                          const SnackBar(
+                            content: Text('Profile updated successfully!'),
+                            backgroundColor: Colors.green,
+                          ),
                         );
                         provider.nextStep(); // Move to next step only on success
-                      } else if (provider.stepTwoError != null) {
+                      } else {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(provider.stepTwoError!)),
+                          SnackBar(
+                            content: Text(provider.stepTwoError ?? 'An unknown error occurred.'),
+                            backgroundColor: Colors.red,
+                          ),
                         );
                       }
                     },
-                  ),
+                  )
+
                 ],
               );
             },
@@ -426,12 +549,14 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
     );
   }
 
+
+
+
+  final RegExp urlRegex = RegExp(
+    r'^(https?:\/\/)?(www\.)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/\S*)?$',
+  );
+
   Widget _buildSocialMediaSection() {
-    final TextEditingController instagramController = TextEditingController();
-    final TextEditingController facebookController = TextEditingController();
-    final TextEditingController twitterController = TextEditingController();
-    final TextEditingController youtubeController = TextEditingController();
-    final TextEditingController aboutYouController = TextEditingController();
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -458,31 +583,62 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
             ),
           ),
           const SizedBox(height: 16),
-          CustomTextField(
+
+          // Instagram
+          _buildValidatedTextField(
             label: "Instagram",
             controller: instagramController,
             prefixIcon: const Icon(Icons.camera_alt, color: Color(0xFF405DE6)),
           ),
           const SizedBox(height: 12),
-          CustomTextField(
+
+          // Facebook
+          _buildValidatedTextField(
             label: "Facebook",
             controller: facebookController,
             prefixIcon: const Icon(Icons.facebook, color: Color(0xFF1877F2)),
           ),
           const SizedBox(height: 12),
-          CustomTextField(
+
+          // Twitter
+          _buildValidatedTextField(
             label: "Twitter",
             controller: twitterController,
             prefixIcon: const Icon(Icons.flutter_dash, color: Color(0xFF1DA1F2)),
           ),
           const SizedBox(height: 12),
-          CustomTextField(
+
+          // YouTube
+          _buildValidatedTextField(
             label: "YouTube",
             controller: youtubeController,
             prefixIcon: const Icon(Icons.play_circle_filled, color: Color(0xFFFF0000)),
           ),
         ],
       ),
+    );
+  }
+
+// Helper function to create validated text fields
+  Widget _buildValidatedTextField({
+    required String label,
+    required TextEditingController controller,
+    required Widget prefixIcon,
+  }) {
+    return CustomTextField(
+      label: label,
+      controller: controller,
+      prefixIcon: prefixIcon,
+      keyboardType: TextInputType.url,
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please enter a URL for $label';
+        }
+        if (!urlRegex.hasMatch(value)) {
+          return 'Enter a valid URL starting with http:// or https:// or www.';
+        }
+        return null;
+      },
     );
   }
 
@@ -505,7 +661,7 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Your Specializations',
+            'Select Yours Services',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -530,9 +686,7 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
       ),
     );
   }
-
   Widget _buildAboutSection() {
-    final TextEditingController aboutYouController = TextEditingController();
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -563,12 +717,17 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
             label: "Tell us about yourself",
             controller: aboutYouController,
             prefixIcon: const Icon(Icons.person, color: Color(0xFF9B59B6)),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter details about yourself';
+              }
+              return null;
+            },
           ),
         ],
       ),
     );
   }
-
   void _showImagePickerDialog(BuildContext context) {
     final provider = Provider.of<VendorRegistrationProvider>(context, listen: false);
 
@@ -602,8 +761,6 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
 
 //---------Step 3 -----------------------------------------
   Widget stepThree() {
-
-
     return Consumer<VendorRegistrationProvider>(
       builder: (context, provider, child) {
         return Padding(
@@ -623,22 +780,6 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
                 ),
                 const SizedBox(height: 24),
 
-                // Existing form fields remain the same...
-                TextFormField(
-                  controller: _vendorIdController,
-                  decoration: const InputDecoration(
-                    labelText: 'Vendor ID',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter vendor ID';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
                 TextFormField(
                   controller: _panController,
                   decoration: const InputDecoration(
@@ -646,15 +787,18 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.credit_card),
                   ),
-                  // validator: (value) {
-                  //   if (value == null || value.isEmpty) {
-                  //     return 'Please enter PAN number';
-                  //   }
-                  //   if (!RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]{1}$').hasMatch(value)) {
-                  //     return 'Please enter a valid PAN number';
-                  //   }
-                  //   return null;
-                  // },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter PAN number';
+                    }
+                    if (value.length != 10) {
+                      return 'PAN number must be exactly 10 characters';
+                    }
+                    if (!RegExp(r'^[A-Z]{5}[0-9]{4}[A-Z]$').hasMatch(value)) {
+                      return 'Invalid PAN format (e.g., ABCDE1234F)';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -664,16 +808,20 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.credit_card),
                   ),
-                  // validator: (value) {
-                  //   if (value == null || value.isEmpty) {
-                  //     return 'Please enter Aadhaar number';
-                  //   }
-                  //   if (!RegExp(r'^\d{12}$').hasMatch(value)) {
-                  //     return 'Please enter a valid 12-digit Aadhaar number';
-                  //   }
-                  //   return null;
-                  // },
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter Aadhaar number';
+                    }
+                    if (value.length != 12) {
+                      return 'Aadhaar number must be exactly 12 digits';
+                    }
+                    if (!RegExp(r'^\d{12}$').hasMatch(value)) {
+                      return 'Invalid Aadhaar format (only numbers allowed)';
+                    }
+                    return null;
+                  },
                 ),
+
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _priceController,
@@ -738,16 +886,24 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
     );
   }
 
-  //---------Step 4 -----------------------------------------
 
+
+
+  //---------Step 4 -----------------------------------------
   Widget stepFour() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        ElevatedButton(onPressed: (){
-          Get.to(ShowPlanDataStepFour());
-        }, child: Text('data'))
+        // ElevatedButton(onPressed: (){
+        //   Get.to(ShowPlanDataStepFour());
+        // }, child: Text('data'))
+
+        PrimaryButton(text: 'Get The Plan',
+        onPressed: (){
+          Get.to(ShowPlanDataStepFour(),);
+        },
+        )
       ],
     );
   }
@@ -755,28 +911,28 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
 
 
 
-  List<Widget> buildFeaturesList(Data plan) {
-    final features = [
-      plan.s0,
-      plan.s1,
-      plan.s2,
-      plan.s3,
-      plan.s4,
-      plan.s5,
-      plan.s6,
-    ].where((feature) => feature != null && feature.isNotEmpty).toList();
-
-    return features.map((feature) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          const Icon(Icons.check_circle, color: Colors.green, size: 20),
-          const SizedBox(width: 8),
-          Expanded(child: Text(feature!, style: const TextStyle(fontSize: 16))),
-        ],
-      ),
-    )).toList();
-  }
+  // List<Widget> buildFeaturesList(Data plan) {
+  //   final features = [
+  //     plan.s0,
+  //     plan.s1,
+  //     plan.s2,
+  //     plan.s3,
+  //     plan.s4,
+  //     plan.s5,
+  //     plan.s6,
+  //   ].where((feature) => feature != null && feature.isNotEmpty).toList();
+  //
+  //   return features.map((feature) => Padding(
+  //     padding: const EdgeInsets.symmetric(vertical: 4),
+  //     child: Row(
+  //       children: [
+  //         const Icon(Icons.check_circle, color: Colors.green, size: 20),
+  //         const SizedBox(width: 8),
+  //         Expanded(child: Text(feature!, style: const TextStyle(fontSize: 16))),
+  //       ],
+  //     ),
+  //   )).toList();
+  // }
 
 
 
@@ -797,69 +953,6 @@ class _VendorRegistrationFormState extends State<VendorRegistrationForm> {
     }
   }
 
-  // bool _validateCurrentStep(int step) {
-  //   switch (step) {
-  //     case 0:
-  //       return _formKey.currentState?.validate() ?? false;
-  //     case 1:
-  //     // Add validation for step 2
-  //     stepTwo();
-  //       return true;
-  //     case 2:
-  //     // Add validation for step 3
-  //     stepThree();
-  //       return true;
-  //     case 3:
-  //       stepFour();
-  //     // Add validation for step 4
-  //       return true;
-  //     default:
-  //       return false;
-  //   }
-  // }
-  //
-  // void _submitForm() async {
-  //   final provider = Provider.of<VendorRegistrationProvider>(context, listen: false);
-  //
-  //   if (_formKey.currentState!.validate()) {
-  //     final String name = nameController.text.trim();
-  //     final String number = mobileController.text.trim();
-  //     final String email = emailController.text.trim();
-  //     final String password = passwordController.text.trim();
-  //     final String? state = selectedStateId;
-  //     final String? district = selectedCityId;
-  //     final String? category = provider.selectedCategory;
-  //
-  //     if (state == null || district == null || category == null) {
-  //       ScaffoldMessenger.of(context).showSnackBar(
-  //         const SnackBar(content: Text('Please fill all dropdown fields')),
-  //       );
-  //       return;
-  //     }
-  //
-  //     await provider.vendorRegister(
-  //       name: name,
-  //       number: number,
-  //       email: email,
-  //       password: password,
-  //       state: state,
-  //       district: district,
-  //       categoryId: category,
-  //     );
-  //
-  //     if (provider.errorMessage != null) {
-  //       // Show error message if registration fails
-  //       ScaffoldMessenger.of(context).showSnackBar(
-  //         SnackBar(content: Text(provider.errorMessage!)),
-  //       );
-  //     } else {
-  //       // Show success message after successful registration
-  //       ScaffoldMessenger.of(context).showSnackBar(
-  //         const SnackBar(content: Text('Registration successful!')),
-  //       );
-  //     }
-  //   }
-  // }
 
 
 }

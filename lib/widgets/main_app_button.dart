@@ -62,7 +62,7 @@ class MainAppButton extends StatelessWidget {
               : Text(
             text,
             style: const TextStyle(
-              color: Color(0xFF1F2937), // Gray-800
+              color: Colors.white, // Gray-800
               fontSize: 16,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.5,

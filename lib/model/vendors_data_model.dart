@@ -1,147 +1,154 @@
 class VendorResponse {
-  final String status;
-  final String message;
-  final List<Vendor> data;
+  String? status;
+  String? message;
+  List<Vendor>? data;
 
-  VendorResponse({
-    required this.status,
-    required this.message,
-    required this.data,
-  });
+  VendorResponse({this.status, this.message, this.data});
 
-  factory VendorResponse.fromJson(Map<String, dynamic> json) {
-    return VendorResponse(
-      status: json['status'],
-      message: json['message'],
-      data: List<Vendor>.from(json['data'].map((x) => Vendor.fromJson(x))),
-    );
+  VendorResponse.fromJson(Map<String, dynamic> json) {
+    status = json['status'];
+    message = json['message'];
+    if (json['data'] != null) {
+      data = <Vendor>[];
+      json['data'].forEach((v) {
+        data!.add(new Vendor.fromJson(v));
+      });
+    }
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'status': status,
-      'message': message,
-      'data': data.map((x) => x.toJson()).toList(),
-    };
+    final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['status'] = this.status;
+    data['message'] = this.message;
+    if (this.data != null) {
+      data['data'] = this.data!.map((v) => v.toJson()).toList();
+    }
+    return data;
   }
 }
 
+
 class Vendor {
-  final String vid;
-  final String name;
-  final String email;
-  final String number;
-  final String password;
-  final String pan;
-  final String addhar;
-  final String state;
-  final String categoryId;
-  final String districtName;
-  final String? adminSubcat;
-  final String aboutYou;
-  final String interests;
-  final String pic;
-  final String instagram;
-  final String facebook;
-  final String youtube;
-  final String twitter;
-  final String price;
-  final String planId;
-  final String planStart;
-  final String planEnd;
-  final String dor;
-  final String status;
-  final String? rating;
-  final String packageName;
+  String? vid;
+  String? name;
+  String? email;
+  String? number;
+  String? password;
+  String? pan;
+  String? addhar;
+  String? state;
+  String? categoryId;
+  String? districtName;
+  String? adminSubcat;
+  String? aboutYou;
+  String? interests;
+  String? pic;
+  String? instagram;
+  String? facebook;
+  String? youtube;
+  String? twitter;
+  String? price;
+  String? planId;
+  String? planStart;
+  String? planEnd;
+  String? dor;
+  String? status;
+  String? avgRating;
+  String? packageName;
 
-  Vendor({
-    required this.vid,
-    required this.name,
-    required this.email,
-    required this.number,
-    required this.password,
-    required this.pan,
-    required this.addhar,
-    required this.state,
-    required this.categoryId,
-    required this.districtName,
-    this.adminSubcat,
-    required this.aboutYou,
-    required this.interests,
-    required this.pic,
-    required this.instagram,
-    required this.facebook,
-    required this.youtube,
-    required this.twitter,
-    required this.price,
-    required this.planId,
-    required this.planStart,
-    required this.planEnd,
-    required this.dor,
-    required this.status,
-    this.rating,
-    required this.packageName,
-  });
+  Vendor(
+      {this.vid,
+        this.name,
+        this.email,
+        this.number,
+        this.password,
+        this.pan,
+        this.addhar,
+        this.state,
+        this.categoryId,
+        this.districtName,
+        this.adminSubcat,
+        this.aboutYou,
+        this.interests,
+        this.pic,
+        this.instagram,
+        this.facebook,
+        this.youtube,
+        this.twitter,
+        this.price,
+        this.planId,
+        this.planStart,
+        this.planEnd,
+        this.dor,
+        this.status,
+        this.avgRating,
+        this.packageName});
 
-  factory Vendor.fromJson(Map<String, dynamic> json) {
-    return Vendor(
-      vid: json['vid'],
-      name: json['name'],
-      email: json['email'],
-      number: json['number'],
-      password: json['password'],
-      pan: json['pan'],
-      addhar: json['addhar'],
-      state: json['state'],
-      categoryId: json['category_id'],
-      districtName: json['district_name'],
-      adminSubcat: json['admin_subcat'],
-      aboutYou: json['about_you'],
-      interests: json['interests'],
-      pic: json['pic'],
-      instagram: json['instagram'],
-      facebook: json['facebook'],
-      youtube: json['youtube'],
-      twitter: json['twitter'],
-      price: json['price'],
-      planId: json['plan_id'],
-      planStart: json['plan_start'],
-      planEnd: json['plan_end'],
-      dor: json['dor'],
-      status: json['status'],
-      rating: json['rating'],
-      packageName: json['package_name'],
-    );
+  Vendor.fromJson(Map<String, dynamic> json) {
+    vid = json['vid'];
+    name = json['name'];
+    email = json['email'];
+    number = json['number'];
+    password = json['password'];
+    pan = json['pan'];
+    addhar = json['addhar'];
+    state = json['state'];
+    categoryId = json['category_id'];
+    districtName = json['district_name'];
+    adminSubcat = json['admin_subcat'];
+    aboutYou = json['about_you'];
+    interests = json['interests'];
+    pic = json['pic'];
+    instagram = json['instagram'];
+    facebook = json['facebook'];
+    youtube = json['youtube'];
+    twitter = json['twitter'];
+    price = json['price'];
+    planId = json['plan_id'];
+    planStart = json['plan_start'];
+    planEnd = json['plan_end'];
+    dor = json['dor'];
+    status = json['status'];
+
+    // Convert avgRating to round figure
+    if (json['avg_rating'] != null) {
+      double rating = double.tryParse(json['avg_rating'].toString()) ?? 0.0;
+      avgRating = rating.round().toString(); // Rounds to nearest integer
+    } else {
+      avgRating = "0";
+    }
+
+    packageName = json['package_name'];
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'vid': vid,
-      'name': name,
-      'email': email,
-      'number': number,
-      'password': password,
-      'pan': pan,
-      'addhar': addhar,
-      'state': state,
-      'category_id': categoryId,
-      'district_name': districtName,
-      'admin_subcat': adminSubcat,
-      'about_you': aboutYou,
-      'interests': interests,
-      'pic': pic,
-      'instagram': instagram,
-      'facebook': facebook,
-      'youtube': youtube,
-      'twitter': twitter,
-      'price': price,
-      'plan_id': planId,
-      'plan_start': planStart,
-      'plan_end': planEnd,
-      'dor': dor,
-      'status': status,
-      'rating': rating,
-      'package_name': packageName,
-    };
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['vid'] = vid;
+    data['name'] = name;
+    data['email'] = email;
+    data['number'] = number;
+    data['password'] = password;
+    data['pan'] = pan;
+    data['addhar'] = addhar;
+    data['state'] = state;
+    data['category_id'] = categoryId;
+    data['district_name'] = districtName;
+    data['admin_subcat'] = adminSubcat;
+    data['about_you'] = aboutYou;
+    data['interests'] = interests;
+    data['pic'] = pic;
+    data['instagram'] = instagram;
+    data['facebook'] = facebook;
+    data['youtube'] = youtube;
+    data['twitter'] = twitter;
+    data['price'] = price;
+    data['plan_id'] = planId;
+    data['plan_start'] = planStart;
+    data['plan_end'] = planEnd;
+    data['dor'] = dor;
+    data['status'] = status;
+    data['avg_rating'] = avgRating;
+    data['package_name'] = packageName;
+    return data;
   }
 }

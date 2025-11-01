@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "621848173452",
+    "project_id": "shaadipartners-e76a8",
+    "storage_bucket": "shaadipartners-e76a8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:621848173452:android:fa47382dc32bae35fc94a9",
+        "android_client_info": {
+          "package_name": "com.shaadi.partners_flutter_master"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLEGDWg2YLSvtHSguURRXNwmQJoGrVV5I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,21 +1,17 @@
 import 'package:carousel_slider/carousel_slider.dart';
-
-
+import 'package:shadi_flutter_master/view/customer_steps/customer_steps.dart';
 import 'VendorRegistrationForm/log_in.dart';
-import 'VendorRegistrationForm/vendor_registration_form.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'dashboaard/HomePage/home_page.dart';
 class WelcomeScreen extends StatelessWidget {
   WelcomeScreen({super.key});
 
   final List<String> img = [
     'https://images.pexels.com/photos/2781104/pexels-photo-2781104.jpeg?cs=srgb&dl=pexels-mkvisuals-2781104.jpg&fm=jpg',
-    'https://i.pinimg.com/236x/18/85/84/1885845cfbe5e7d34a3f445f61891ad3.jpg',
-    'https://i.pinimg.com/236x/70/ab/a1/70aba154be923b276e02dc85684d35c4.jpg',
+    'https://www.shaadibaraati.com/vendors-profile/582e15c4e5b65d1140a33d758f9d4c94.jpg',
+    'https://s3-us-west-2.amazonaws.com/shaadiwishnewbucket/e8634c31-aed8-885e-213f-c5cbd71f1a03.jpg',
   ];
 
   @override
@@ -79,6 +75,28 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: 32),
                   ElevatedButton(
                     onPressed: () {
+                      // Get.to(ShadiDashBoard());
+                      Get.to(CustomerSteps());
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.pinkAccent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                    ),
+                    child: const Text(
+                      'Wedding',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: () {
                       // Get.to(VendorRegistrationForm());
                       Get.to(LoginScreen());
                     },
@@ -91,28 +109,7 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ),
                     child: const Text(
-                      'Vendor',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ElevatedButton(
-                    onPressed: () {
-                    Get.to(HomePage());
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.pinkAccent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                    ),
-                    child: const Text(
-                      'Customer',
+                      'Business',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -120,17 +117,6 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  TextButton(
-                    onPressed: () {},
-                    child: const Text(
-                      'Have an Invite Code?',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 32),
                 ],
               ),
             ),

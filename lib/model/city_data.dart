@@ -12,6 +12,9 @@ class GetCityData {
       data = (json['data'] as List)
           .map((v) => CityData.fromJson(v as Map<String, dynamic>))
           .toList();
+
+      // Sort the list by districtName in alphabetical order
+      data!.sort((a, b) => (a.districtName ?? "").compareTo(b.districtName ?? ""));
     }
   }
 

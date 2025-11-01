@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:shadi_flutter_master/widgets/main_app_button.dart';
 
 import '../provider/vendor_registration_provider.dart';
 
@@ -20,14 +22,21 @@ class GeineFormFill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(onPressed: (){
+          Get.back();
+        },
+            icon: Icon(Icons.keyboard_backspace,color: Colors.white,)),
+
         title: const Text(
-          'Profile Details',
-          style: TextStyle(fontWeight: FontWeight.w600),
+          'Ginie Monkey',
+          style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
         ),
         elevation: 0,
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.pink,
         foregroundColor: Colors.black,
       ),
+
+
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -105,36 +114,10 @@ class GeineFormFill extends StatelessWidget {
                   maxLines: 3,
                 ),
                 const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      if (_formKey.currentState?.validate() ?? false) {
-                        await VendorRegistrationProvider().geniesSubmit(
-                          name: _nameController.text,
-                          email: _emailController.text,
-                          address: '${_addressController.text}, ${_cityController.text}, ${_postalCodeController.text}',
-                          serviceDate: '2025-01-01', // Replace with your date logic
-                          budget: _budgetController.text,
-                          details: _detailsController.text,
-                        );
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: const Text(
-                      'Submit',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                MainAppButton(
+                  onPressed: () async {
+                  },
+                  text: "Submit"
                 ),
               ],
             ),

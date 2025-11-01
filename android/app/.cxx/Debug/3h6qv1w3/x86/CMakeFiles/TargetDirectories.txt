@@ -1,0 +1,2 @@
+D:/flutter projects/shadi_flutter_master/android/app/.cxx/Debug/3h6qv1w3/x86/CMakeFiles/edit_cache.dir
+D:/flutter projects/shadi_flutter_master/android/app/.cxx/Debug/3h6qv1w3/x86/CMakeFiles/rebuild_cache.dir

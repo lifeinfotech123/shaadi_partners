@@ -2,6 +2,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../vendors/filter/FilterCityCategoryScreen.dart';
+import '../vendors/vendor_phone_email_screen.dart';
 import 'E-envites/e-ivites.dart';
 import 'EventsScreen/event_screen.dart';
 import 'HomePage/home_page.dart';
@@ -22,7 +24,9 @@ class _ShadiDashBoardState extends State<ShadiDashBoard> {
     HomePage(),
     VendorsScreen(),
     EInvites(),
-    EventScreen(),
+    // EventScreen(),
+    // FilterCityCategoryPage(),
+    VendorListScreen(),
     ShadiGenies(),
   ];
 
@@ -58,14 +62,14 @@ class _ShadiDashBoardState extends State<ShadiDashBoard> {
             items: const <BottomNavigationBarItem>[
               BottomNavigationBarItem(
                 icon: Icon(Icons.mail_outline),
-                activeIcon: Icon(Icons.mail),
-                label: 'Invites',
+                activeIcon: Icon(Icons.home),
+                label: 'Home',
                 backgroundColor: Colors.white,
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home),
-                label: 'Home',
+                icon: Icon(Icons.category_outlined),
+                activeIcon: Icon(Icons.category),
+                label: 'Categories',
                 backgroundColor: Colors.white,
               ),
               BottomNavigationBarItem(
@@ -75,15 +79,15 @@ class _ShadiDashBoardState extends State<ShadiDashBoard> {
                 backgroundColor: Colors.white,
               ),
               BottomNavigationBarItem(
-                icon: Icon(Icons.event_outlined),
-                activeIcon: Icon(Icons.event),
-                label: 'Events',
+                icon: Icon(Icons.movie_filter),
+                activeIcon: Icon(Icons.filter),
+                label: 'Selected\n Vendor',
                 backgroundColor: Colors.white,
               ),
               BottomNavigationBarItem(
                 icon: Icon(Icons.emoji_objects_outlined),
                 activeIcon: Icon(Icons.emoji_objects),
-                label: 'Genies',
+                label: 'Ginie',
                 backgroundColor: Colors.white,
               ),
             ],

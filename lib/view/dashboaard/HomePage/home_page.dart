@@ -1,16 +1,30 @@
 import 'dart:convert';
-
+import 'package:carousel_slider/carousel_slider.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
-import 'package:http/http.dart'as http;
-import 'package:shadi_flutter_master/view/Geine_Form_FIll.dart';
+import 'package:shadi_flutter_master/view/dashboaard/ShadiGenies/shadi_gines.dart';
+import 'package:shadi_flutter_master/view/drawer_screen/drawer_blog.dart';
+import 'package:shadi_flutter_master/view/home_page_show_data.dart';
+import 'package:shadi_flutter_master/view/trends_show_data.dart';
+import 'package:shadi_flutter_master/view/vendor_dashboard/vendor_home_page/vendor_home_drawer.dart';
+import 'package:shadi_flutter_master/widgets/custom_drawer.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../../model/vendors_data_model.dart';
 import '../../../provider/vendor_registration_provider.dart';
+import '../../../select_location.dart';
+import '../../../tenstimonial_data_screen.dart';
+import '../../policy_screen.dart';
+import '../../popular_search_city.dart';
+import '../../vendor_search screen.dart';
+import '../../vendors/filter/FilterCategoryData.dart';
+import '../../vendors/filter/FilterCityCategoryScreen.dart';
+import '../../vendors/filter/FilterCityData.dart';
 import '../../vendors/vendorDetail/VendorDetailScreen.dart';
 import '../../category_data_screen/categorydata_screen.dart';
 import '../../vendors/vendorDetail/vendors_screen.dart';
@@ -24,38 +38,68 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final double defaultPadding = 16.0;
   final double sectionSpacing = 24.0;
+  String savedCityName = "Lucknow";
 
+  Future<void> _loadSavedCity() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      savedCityName = prefs.getString('selectedCity') ?? "Lucknow";
+    });
+    // After loading the city, call the API methods
+    _callApiMethods();
+  }
+
+  void _callApiMethods() {
+    Provider.of<VendorRegistrationProvider>(context, listen: false)
+        .showCategoryData();
+    Provider.of<VendorRegistrationProvider>(context, listen: false)
+        .getAllVendorsData(savedCityName);
+    Provider.of<VendorRegistrationProvider>(context, listen: false)
+        .fetchTrends();
+    Provider.of<VendorRegistrationProvider>(context, listen: false)
+        .fetchTrendsByCity();
+    Provider.of<VendorRegistrationProvider>(context, listen: false)
+        .fetchOurAmazingWork();
+    Provider.of<VendorRegistrationProvider>(context, listen: false)
+        .getLatestBlog();
+    Provider.of<VendorRegistrationProvider>(context, listen: false).fetchTestimonial();
+    // Provider.of<VendorRegistrationProvider>(context, listen: false).getDetailByVendorId();
+
+  }
+  late List<bool> _expandedList;
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<VendorRegistrationProvider>(context, listen: false)
-          .showCategoryData();
-      Provider.of<VendorRegistrationProvider>(context, listen: false)
-          .getAllVendorsData();
-      Provider.of<VendorRegistrationProvider>(context, listen: false)
-          .fetchTrends();
-      Provider.of<VendorRegistrationProvider>(context, listen: false)
-          .fetchTrendsByCity();
-      Provider.of<VendorRegistrationProvider>(context, listen: false)
-          .fetchOurAmazingWork();
-      Provider.of<VendorRegistrationProvider>(context, listen: false)
-          .getLatestBlog();
+    final vendorProvider = Provider.of<VendorRegistrationProvider>(context, listen: false);
+    vendorProvider.fetchTestimonial().then((_) {
+      setState(() {
+        _expandedList = List.generate(
+          vendorProvider.testimonial?.testimonials?.length ?? 0,
+              (index) => false,
+        );
+      });
     });
+    _loadSavedCity();
   }
-
-
+  final String cityName = '';
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<VendorRegistrationProvider>(context);
     return Scaffold(
+
+      drawer: CustomDrawer(),
+       key: _scaffoldKey,
       backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(),
+              _buildHeader(context),
+              SizedBox(height: 10),
+              _buildSearchVendor(context),
+              SizedBox(height: 10),
               _filterSection(),
               SizedBox(height: sectionSpacing),
               _buildServiceCategories(),
@@ -68,10 +112,11 @@ class _HomePageState extends State<HomePage> {
               SizedBox(height: defaultPadding),
               _buildShowMoreButton(),
               SizedBox(height: defaultPadding),
+
               //
               Padding(
                 padding: const EdgeInsets.only(left: 20),
-                child: Text('Trends',style: TextStyle(
+                child: Text('Latest Trend Category',style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: Colors.black,
                   fontSize: 20,
@@ -81,7 +126,7 @@ class _HomePageState extends State<HomePage> {
               SizedBox(height: defaultPadding),
               Padding(
                 padding: const EdgeInsets.only(left:20),
-                child: Text('Trends By The City',style: TextStyle(
+                child: Text('Popular Search City',style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
                 ),),
@@ -105,6 +150,12 @@ class _HomePageState extends State<HomePage> {
                                ),),
                ),
               _latestBlog(),
+              Padding(
+                padding: const EdgeInsets.only(left: 15),
+                child: Text('Testimonial',style: TextStyle(fontWeight: FontWeight.bold,fontSize: 20),),
+              ),
+              SizedBox(height:300,child: _testimonial()),
+
             ],
           ),
         ),
@@ -112,61 +163,144 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildHeader() {
+
+  Widget _buildHeader(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(defaultPadding),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: LinearGradient(
+          colors: [
+            Colors.white,
+            Colors.pink.shade50,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+            color: Colors.pink.shade100.withOpacity(0.2),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+            spreadRadius: 2,
           ),
         ],
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(20),
+          bottomRight: Radius.circular(20),
+        ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.location_on, color: Colors.pink, size: 24),
-              SizedBox(width: 8),
-              Text(
-                'Lucknow',
-                style: TextStyle(
-                  color: Colors.pink,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+      child: SafeArea(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Left Side: Logo and App Name
+            Expanded(
+              child: Row(
+                children: [
+                  // Animated Logo Button
+                  IconButton(onPressed: (){
+                    _scaffoldKey.currentState?.openDrawer();
+                  }, icon: Icon(Icons.menu_sharp,color: Colors.black,)),
+                  const SizedBox(width: 15),
+                  // App Name and City
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Shaadi Partners',
+                          style: TextStyle(
+                            color: Colors.pink.shade700,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                            shadows: [
+                              Shadow(
+                                color: Colors.pink.shade200.withOpacity(0.3),
+                                offset: const Offset(0, 2),
+                                blurRadius: 4,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (savedCityName.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          GestureDetector(
+                            onTap: (){
+                              Get.to(LocationSelectScreen());
+                            },
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.location_on,
+                                  size: 16,
+                                  color: Colors.pink.shade400,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  savedCityName,
+                                  style: TextStyle(
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Hero(
+                    tag: 'app_logo',
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          // _scaffoldKey.currentState?.openDrawer();
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.pink.shade300.withOpacity(0.3),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.pink.shade100.withOpacity(0.2),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(
+                              'assets/images/playstore.jpg',
+                              height: 45,
+                              width: 45,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-          Row(
-            children: [
-              _buildHeaderIcon(Icons.search),
-              _buildHeaderIcon(Icons.chat_bubble_outline),
-              _buildHeaderIcon(Icons.person_outline),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildHeaderIcon(IconData icon) {
-    return Container(
-      margin: EdgeInsets.only(left: 8),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: IconButton(
-        icon: Icon(icon, color: Colors.grey[700]),
-        onPressed: () {},
-      ),
-    );
-  }
 
   Widget _buildServiceCategories() {
     return Consumer<VendorRegistrationProvider>(
@@ -181,7 +315,7 @@ class _HomePageState extends State<HomePage> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: defaultPadding),
               child: Text(
-                'Service Categories',
+                'Find Trusted Vendors',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -189,16 +323,34 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
             SizedBox(height: 16),
-            SizedBox(
-              height: 130,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: defaultPadding),
-                itemCount: categories.length,
-                itemBuilder: (context, index) {
-                  final category = categories[index];
-                  return _buildCategoryItem(context, category);
-                },
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.pink.withOpacity(0.10),
+                    Colors.pink.withOpacity(0.05),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: BorderRadius.circular(16), // Rounded corners for the container
+              ),
+              padding: EdgeInsets.symmetric(vertical: 8), // Add vertical padding
+              child: SizedBox(
+                height: 130,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.symmetric(horizontal: defaultPadding),
+                  physics: BouncingScrollPhysics(), // Smooth scrolling effect
+                  itemCount: categories.length,
+                  itemBuilder: (context, index) {
+                    final category = categories[index];
+                    return Container(
+                      margin: EdgeInsets.only(right: 12), // Add spacing between items
+                      child: _buildCategoryItem(context, category),
+                    );
+                  },
+                ),
               ),
             ),
           ],
@@ -209,44 +361,28 @@ class _HomePageState extends State<HomePage> {
   Widget _buildCategoryItem(BuildContext context, dynamic category) {
     return Container(
       width: 100,
+      decoration: BoxDecoration(
+
+      ),
       margin: EdgeInsets.only(right: 16),
       child: Column(
         children: [
           InkWell(
             onTap: () async {
-              print("sdsdsds::::::"+category.adminCid);
-              // if (category.adminCid != null) {
-              //   final provider = Provider.of<VendorRegistrationProvider>(
-              //     context,
-              //     listen: false,
-              //   );
-              //
-              //   await provider.getDatabyCategory(category.adminCid);
-              //   Get.to(() => CategoryScreen(categoryId: category.adminCid));
-              //   print("sdsdsds::::csdds::"+category.adminCid);
-              // }
+              print("sdsdsds::::::" + category.adminCid);
               if (category.adminCid != null) {
-                // Navigate using replacement to avoid stacking screens
-                Get.to(() => CategoryScreen(categoryId: category.adminCid));
+                Get.to(() => CategoryScreen(categoryId: category.adminCid,cityName: savedCityName,));
+                Provider.of<VendorRegistrationProvider>(context, listen: false).getDatabyCategory(category.adminCid,savedCityName);
               }
             },
-
-            child: Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(40),
-                border: Border.all(color: Colors.grey[200]!),
-                image: category.pic != null
-                    ? DecorationImage(
-                  image: NetworkImage(
-                    "https://shaadipartners.com/admin/uplode/${category.pic!}",
-                  ),
-                  fit: BoxFit.cover,
-                )
-                    : null,
-                color: category.pic == null ? Colors.grey[100] : null,
-              ),
+            child: CircleAvatar(
+              radius: 40, // Radius of the circular avatar
+              backgroundColor: Colors.grey[100], // Background color if no image is provided
+              backgroundImage: category.pic != null
+                  ? NetworkImage(
+                "https://shaadipartners.com/admin/uplode/${category.pic!}",
+              )
+                  : null,
               child: category.pic == null
                   ? Icon(Icons.image, size: 40, color: Colors.grey)
                   : null,
@@ -260,6 +396,7 @@ class _HomePageState extends State<HomePage> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+
         ],
       ),
     );
@@ -287,66 +424,82 @@ class _HomePageState extends State<HomePage> {
             children: [
               Expanded(
                 child: _buildPlanningTool(
-                  'Build your\nDigital E-invites',
+                  'Wedding Planing\nIn Your Budget',
                   'Let\'s get started',
                   Colors.green.shade50,
                   Icons.card_giftcard,
+                      () {
+                    Get.to(Get.to(ShadiGenies()));
+                  },
                 ),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: _buildPlanningTool(
                   'Your\nShortlisted vendors',
                   'Browse vendors',
                   Colors.blue.shade50,
                   Icons.store,
+                      () {
+                    Get.to(Get.to(FilterCityCategoryPage()));
+                  },
                 ),
               ),
             ],
-          ),
+          )
         ],
       ),
     );
   }
 
-  Widget _buildPlanningTool(String title, String subtitle, Color bgColor, IconData icon) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color:Colors.pink),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 24, color: Colors.pink),
-          SizedBox(height: 12),
-          Text(
-            title,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-              height: 1.2,
+  Widget _buildPlanningTool(
+      String title,
+      String subtitle,
+      Color bgColor,
+      IconData icon,
+      VoidCallback onPress
+      ) {
+    return InkWell(
+      onTap: onPress,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.pink),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 24, color: Colors.pink),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                height: 1.2,
+              ),
             ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            subtitle,
-            style: TextStyle(
-              color: Colors.grey[600],
-              fontSize: 12,
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontSize: 12,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+
 
   Widget _buildBannerImage() {
     return InkWell(
       onTap: (){
-        Get.to(GeineFormFill());
+        Get.to(ShadiGenies());
       },
       child: Container(
 
@@ -367,12 +520,32 @@ class _HomePageState extends State<HomePage> {
     return Consumer<VendorRegistrationProvider>(
       builder: (context, provider, child) {
         if (provider.isLoading) {
-          return Center(child: CircularProgressIndicator());
+          return Center(
+            child: CircularProgressIndicator(
+              color: Theme.of(context).primaryColor,
+            ),
+          );
         }
 
         if (provider.vendorResponse == null ||
-            provider.vendorResponse!.data.isEmpty) {
-          return Center(child: Text("No vendors found."));
+            provider.vendorResponse!.data!.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.offline_bolt_outlined, size: 48, color: Colors.grey),
+                SizedBox(height: 16),
+                Text(
+                  "No vendors found",
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey[600],
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          );
         }
 
         final vendors = provider.vendorResponse!.data;
@@ -382,21 +555,28 @@ class _HomePageState extends State<HomePage> {
           children: [
             Padding(
               padding: EdgeInsets.symmetric(horizontal: defaultPadding),
-              child: Text(
-                'Featured Vendors',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Featured Vendors',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+
+                ],
               ),
             ),
-            SizedBox(height: 16),
+            SizedBox(height: 12),
             SizedBox(
-              height: 280,
+              height: 340,
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(horizontal: defaultPadding),
-                itemCount: vendors.length,
+                itemCount: vendors!.length,
                 itemBuilder: (context, index) => _buildVendorCard(vendors[index]),
               ),
             ),
@@ -405,26 +585,26 @@ class _HomePageState extends State<HomePage> {
       },
     );
   }
+
   Widget _buildVendorCard(Vendor vendor) {
     return InkWell(
       onTap: () async {
-        await Get.to(() => VendorDetailScreen(vendorId: vendor.vid));
+        await Get.to(() => VendorDetailScreen(vendorId: vendor.vid.toString()));
         // Trigger refresh after returning to the previous screen
         Provider.of<VendorRegistrationProvider>(context, listen: false)
-            .getDetailByVendorId(vendor.categoryId);
+            .getDetailByVendorId(vendor.categoryId.toString());
       },
-
       child: Container(
-        width: 300,
-        margin: EdgeInsets.only(right: 16),
+        width: 280,
+        margin: EdgeInsets.only(right: 16, bottom: 8, top: 4),
         child: Card(
-          elevation: 4,
+          elevation: 3,
           shadowColor: Colors.black12,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -445,36 +625,95 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildVendorImage(dynamic vendor) {
     return Container(
-      height: 140,
+      height: 160,
       decoration: BoxDecoration(
         color: Colors.grey[200],
       ),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (vendor.pic.isNotEmpty)
-            Image.network(
+          Hero(
+            tag: 'vendor-${vendor.vid}',
+            child: vendor.pic != null && vendor.pic!.isNotEmpty
+                ? Image.network(
               "https://shaadipartners.com/uplode/${vendor.pic}",
               fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  color: Colors.grey[100],
+                  child: Icon(
+                    Icons.broken_image_rounded,
+                    size: 40,
+                    color: Colors.grey[400],
+                  ),
+                );
+              },
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Center(
+                  child: CircularProgressIndicator(
+                    value: loadingProgress.expectedTotalBytes != null
+                        ? loadingProgress.cumulativeBytesLoaded /
+                        loadingProgress.expectedTotalBytes!
+                        : null,
+                    strokeWidth: 2,
+                  ),
+                );
+              },
             )
-          else
-            Center(
-              child: Icon(Icons.store, size: 40, color: Colors.grey),
+                : Container(
+              color: Colors.grey[100],
+              child: Icon(
+                Icons.store_rounded,
+                size: 40,
+                color: Colors.grey[400],
+              ),
             ),
+          ),
           Positioned(
             top: 12,
             right: 12,
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.black87,
+                gradient: LinearGradient(
+                  colors: [Colors.black87, Colors.black54],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
                 borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
               child: Text(
-                '\$${vendor.price}',
+                '₹${vendor.price ?? 'N/A'}',
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              height: 40,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    Colors.black87,
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
@@ -484,47 +723,83 @@ class _HomePageState extends State<HomePage> {
     );
   }
   Widget _buildVendorInfo(dynamic vendor) {
+    final hasRating = vendor.avgRating != null && vendor.avgRating != 'N/A';
+    final rating = hasRating ? double.tryParse(vendor.avgRating ?? '0') ?? 0.0 : 0.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                vendor.name ?? 'Unknown Vendor',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.2,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (hasRating)
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.amber,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.star, size: 16, color: Colors.white),
+                    SizedBox(width: 2),
+                    Text(
+                      rating.toStringAsFixed(1),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        SizedBox(height: 8),
         Text(
-          vendor.name,
+          vendor.interests ?? 'No interests provided',
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+            color: Colors.grey[700],
+            fontSize: 14,
+            height: 1.3,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        SizedBox(height: 8),
-        Text(
-          vendor.interests,
-          style: TextStyle(
-            color: Colors.grey[600],
-            fontSize: 14,
-          ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        Spacer(),
-        _buildVendorContact(Icons.email_outlined, vendor.email),
+        SizedBox(height: 12),
+        Divider(height: 1, thickness: 1, color: Colors.grey[200]),
+        SizedBox(height: 12),
+        if (vendor.email != null) _buildVendorContact(Icons.email_outlined, vendor.email!),
         SizedBox(height: 4),
-        _buildVendorContact(Icons.phone_outlined, vendor.number),
+        SizedBox(height: 12),
+
       ],
     );
   }
-  
-  
-  Widget _buildVendorContact(IconData icon, String text) {
+
+  Widget _buildVendorContact(IconData icon, String? text) {
     return Row(
       children: [
         Icon(icon, size: 16, color: Colors.grey[600]),
         SizedBox(width: 8),
         Expanded(
           child: Text(
-            text,
+            text ?? 'N/A',
             style: TextStyle(
-              color: Colors.grey[600],
+              color: Colors.grey[700],
               fontSize: 13,
             ),
             maxLines: 1,
@@ -534,6 +809,8 @@ class _HomePageState extends State<HomePage> {
       ],
     );
   }
+
+
   Widget _buildShowMoreButton() {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: defaultPadding),
@@ -656,6 +933,8 @@ class _HomePageState extends State<HomePage> {
                 margin: const EdgeInsets.only(right: 16, top: 8, bottom: 8),
                 child: InkWell(
                   onTap: () {
+                   Get.to(TrendsShowData(name: trend.name, decription: trend.details, img: trend.pic));
+
                     // Add navigation or detail view here
                   },
                   borderRadius: BorderRadius.circular(16),
@@ -808,6 +1087,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+
   Widget _popularSearchVendor() {
     return Consumer<VendorRegistrationProvider>(
       builder: (context, provider, child) {
@@ -831,52 +1111,59 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemBuilder: (context, index) {
               final item = provider.searchItems[index];
-              return Container(
-                decoration: BoxDecoration(color: Colors.white),
-                width: 250,
-                margin: const EdgeInsets.only(right: 16),
-                child: Card(
-                  elevation: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
+              return InkWell(
+                onTap: (){
+                  // print(item.pid);
+                  Get.to(() => CategoryScreen(categoryId:item.pid,cityName: savedCityName,));
+                  // Get.to(PopularSearchCity(title: item.title, img: "https://shaadipartners.com/admin/uplode/"+item.pic,));
+                },
+                child: Container(
+                  decoration: BoxDecoration(color: Colors.white),
+                  width: 250,
+                  margin: const EdgeInsets.only(right: 16),
+                  child: Card(
+                    elevation: 4,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4),
+                          ),
+                          child: Image.network(
+                            'https://shaadipartners.com/admin/uplode/${item.pic}',
+                            height: 180,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Container(
+                                  height: 180,
+                                  color: Colors.grey[300],
+                                  child: const Icon(Icons.error),
+                                ),
+                          ),
                         ),
-                        child: Image.network(
-                          'https://shaadipartners.com/admin/uplode/${item.pic}',
-                          height: 180,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                height: 180,
-                                color: Colors.grey[300],
-                                child: const Icon(Icons.error),
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 8),
+                              const SizedBox(height: 8),
 
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -927,7 +1214,7 @@ class _HomePageState extends State<HomePage> {
                 'Our Amazing Work',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: Colors.deepPurple,
+                  color: Colors.black,
                 ),
               ),
             ),
@@ -1051,7 +1338,11 @@ class _HomePageState extends State<HomePage> {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
                     onTap: () {
+                      // print(blog.bid);
+                      // Get.to(VendorDetailScreen(vendorId: blog.bid));
                       // Handle blog tap
+
+                      Get.to(HomePageShowData(blog: blog,));
                     },
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1181,54 +1472,55 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-Widget _filterSection(){
-     return Container(
-       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-       decoration: BoxDecoration(
-         color: Colors.white,
-         boxShadow: [
-           BoxShadow(
-             color: Colors.grey.withOpacity(0.1),
-             spreadRadius: 1,
-             blurRadius: 4,
-             offset: Offset(0, 2),
-           ),
-         ],
-       ),
-       child: Row(
-         mainAxisAlignment: MainAxisAlignment.start,
-         children: [
-           _buildFilterChip(0, 'Filter', Icons.filter_list),
-           SizedBox(width: 12),
-           _buildFilterChip(1, 'Category', Icons.category),
-           SizedBox(width: 12),
-           _buildFilterChip(2, 'City', Icons.location_city),
-         ],
-       ),
-     );
-}
+  int _selectedIndex = 0;
 
-
-  Widget _buildFilterChip(int index, String label, IconData icon) {
-    int _selectedIndex = 0;
-    final isSelected = _selectedIndex == index;
-
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedIndex = index;
-        });
-      },
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.blue.shade50 : Colors.grey.shade50,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? Colors.blue : Colors.grey.shade300,
-            width: 1,
+  Widget _filterSection() {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 1,
+            blurRadius: 4,
+            offset: Offset(0, 2),
           ),
+        ],
+      ),
+      child: Row(
+        children: [
+
+          _buildFilterChip(
+              1,
+              'Vendor Search',
+              Icons.location_city,
+                  () {
+                setState(() {
+                  _selectedIndex = 3;
+                });
+                Get.to(() => FilterCityCategoryPage());
+              }
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterChip(int index, String label, IconData icon, VoidCallback onTap) {
+    final isSelected = _selectedIndex == index;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: isSelected ? Colors.blue.shade50 : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isSelected ? Colors.pinkAccent : Colors.grey.shade300,
+          width: 1,
         ),
+      ),
+      child: InkWell(
+        onTap: onTap,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1252,6 +1544,222 @@ Widget _filterSection(){
     );
   }
 
+  Widget _buildSearchVendor(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const VendorSearchScreen()),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        height: 50,
+        decoration: BoxDecoration(
+          color: Colors.grey[200],
+          borderRadius: BorderRadius.circular(25),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.2),
+              spreadRadius: 1,
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.search,
+              color: Colors.grey[600],
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Search vendors...',
+              style: TextStyle(
+                color: Colors.grey[600],
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
+  Widget _buildDrawerItem({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: ListTile(
+        leading: Icon(
+          icon,
+          color: Color(0xFFEC407A), // Darker pink for icons
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF424242), // Dark grey for text
+          ),
+        ),
+        onTap: onTap,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        tileColor: Colors.transparent,
+        hoverColor: Colors.pink.withOpacity(0.1),
+        selectedTileColor: Colors.pink.withOpacity(0.15),
+      ),
+    );
+  }
+
+
+  Widget _testimonial() {
+    return Consumer<VendorRegistrationProvider>(
+      builder: (context, vendorProvider, child) {
+        if (vendorProvider.testimonial == null ||
+            vendorProvider.testimonial!.testimonials == null) {
+          return const Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF536DFE)),
+            ),
+          );
+        }
+
+        final testimonials = vendorProvider.testimonial!.testimonials!;
+
+        if (testimonials.isEmpty) {
+          return const Center(
+            child: Text(
+              'No Reviews Yet',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          );
+        }
+
+        return ListView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+          itemCount: testimonials.length,
+          itemBuilder: (context, index) {
+            final item = testimonials[index];
+            final isExpanded = _expandedList[index];
+
+            return InkWell(
+              onTap: () {
+                Get.to(TestimonialScreen(
+                  image: item.imageUrl.toString(),
+                  name: item.name.toString(),
+                  details: item.comment.toString(),
+                ));
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      offset: const Offset(0, 8),
+                      blurRadius: 24,
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Image Section
+                    ClipRRect(
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(24),
+                        topRight: Radius.circular(24),
+                      ),
+                      child: Image.network(
+                        "https://shaadipartners.com/admin/uplode/${item.imageUrl}",
+                        width: double.infinity,
+                        height: 250,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: Colors.grey[200],
+                            child: const Center(
+                              child: Icon(
+                                Icons.error_outline,
+                                size: 40,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    // Details Section
+                    // Container(
+                    //   padding: const EdgeInsets.all(24),
+                    //   child: Column(
+                    //     crossAxisAlignment: CrossAxisAlignment.start,
+                    //     children: [
+                    //       Text(
+                    //         item.name ?? 'Anonymous',
+                    //         style: const TextStyle(
+                    //           fontSize: 18,
+                    //           fontWeight: FontWeight.bold,
+                    //         ),
+                    //       ),
+                    //       const SizedBox(height: 8),
+                    //       Text(
+                    //         isExpanded
+                    //             ? item.comment ?? 'No comment provided'
+                    //             : (item.comment?.length ?? 0) > 150
+                    //             ? '${item.comment?.substring(0, 150)}...'
+                    //             : item.comment ?? 'No comment provided',
+                    //         style: const TextStyle(
+                    //           fontSize: 16,
+                    //           color: Colors.black87,
+                    //           height: 1.6,
+                    //         ),
+                    //       ),
+                    //       const SizedBox(height: 12),
+                    //       if ((item.comment?.length ?? 0) > 150)
+                    //         InkWell(
+                    //           onTap: () {
+                    //             setState(() {
+                    //               _expandedList[index] = !isExpanded;
+                    //             });
+                    //           },
+                    //           child: Text(
+                    //             isExpanded ? 'Read Less' : 'Read More',
+                    //             style: const TextStyle(
+                    //               fontSize: 16,
+                    //               fontWeight: FontWeight.bold,
+                    //               color: Colors.blue,
+                    //             ),
+                    //           ),
+                    //         ),
+                    //     ],
+                    //   ),
+                    // ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 }
+
+
+
 

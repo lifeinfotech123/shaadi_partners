@@ -1,143 +1,373 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:get/get_core/src/get_main.dart';
+import 'package:provider/provider.dart';
 
-import 'package:flutter/material.dart';
+import '../../../model/show_lead_according_lead_status.dart';
+import '../../../provider/vendor_registration_provider.dart';
+import '../vendor_lead_detail_page.dart';
 
-import 'package:flutter/material.dart';
-
-class VendorLeadPage extends StatelessWidget {
+class VendorLeadPage extends StatefulWidget {
   const VendorLeadPage({super.key});
 
   @override
+  State<VendorLeadPage> createState() => _VendorLeadPageState();
+}
+
+class _VendorLeadPageState extends State<VendorLeadPage> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  late VendorRegistrationProvider provider;
+
+  @override
+  void initState() {
+    super.initState();
+    provider = Provider.of<VendorRegistrationProvider>(context, listen: false);
+    _tabController = TabController(length: 5, vsync: this);
+    _tabController.addListener(_onTabChanged);
+    print(_onTabChanged);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      provider = Provider.of<VendorRegistrationProvider>(context, listen: false);
+      provider.getVendorShowleadaccordingleadstatusApi("0"); // Initial call for "All Leads"
+    });
+  }
+
+  void _onTabChanged() {
+    if (!_tabController.indexIsChanging) return; // Ensure it only triggers when the tab changes
+
+    String status;
+    switch (_tabController.index) {
+      case 0:
+        status = "0"; // All Leads
+        break;
+      case 1:
+        status = "1"; // Confirm
+        break;
+      case 2:
+        status = "2"; // Talk Now
+        break;
+      case 3:
+        status = "3"; // Decline
+        break;
+      case 4:
+        status = "4"; // Spam
+        break;
+      default:
+        return;
+    }
+
+    provider.getVendorShowleadaccordingleadstatusApi(status);
+  }
+
+
+  @override
+  void dispose() {
+    _tabController.removeListener(_onTabChanged);
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 4,
+    return ChangeNotifierProvider(
+      create: (_) => VendorRegistrationProvider(),
       child: Scaffold(
         appBar: AppBar(
+          backgroundColor: Colors.pinkAccent,
+          foregroundColor: Colors.white,
           title: const Text('Vendor Leads'),
-          bottom: const TabBar(
-            indicatorColor: Colors.green,
-            labelColor: Colors.green,
-            unselectedLabelColor: Colors.grey,
-            tabs: [
-              Tab(text: 'All (25)'),
-              Tab(text: 'Enquiries (4)'),
-              Tab(text: 'Calls (8)'),
-              Tab(text: 'Clicks (13)'),
+          bottom: TabBar(
+            controller: _tabController,
+            indicatorColor: Colors.white,
+            labelColor: Colors.white,
+            tabs: const [
+              Tab(text: 'All Leads'),
+              Tab(text: 'In Talk'),
+              Tab(text: 'Confirm'),
+              Tab(text: 'Decline'),
+              Tab(text: 'Spam'),
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [
-            LeadsList(tabType: 'All'),
-            LeadsList(tabType: 'Enquiries'),
-            LeadsList(tabType: 'Calls'),
-            LeadsList(tabType: 'Clicks'),
+        body: TabBarView(
+          controller: _tabController,
+          children: const [
+            LeadsTab(),
+            Confirm(),
+            INTalk(),
+            DeclinedTab(),
+            ReportsTab(),
           ],
         ),
+        ),
+    );
+  }
+}
+
+
+
+
+// Common Lead Card Widget
+Widget buildLeadCard(GetVendorShowleadaccordingleadstatusData lead) {
+  return Card(
+    margin: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+    elevation: 4,
+    child: ListTile(
+      onTap: () {
+        Get.to(VendorLeadDetailPage(
+          name: lead.name ?? 'N/A',
+          phone: lead.number ?? 'N/A',
+          email: lead.email ?? 'N/A',
+          id: lead.vcid ?? 'N/A',
+        ));
+      },
+      contentPadding: const EdgeInsets.all(12),
+      leading: CircleAvatar(
+        child: Text(lead.name?.isNotEmpty == true ? lead.name![0].toUpperCase() : '?'),
+      ),
+      title: Text(
+        lead.name ?? 'No Name',
+        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('📧 Email: ${lead.email ?? "N/A"}'),
+          Text('📱 Number: ${lead.number ?? "N/A"}'),
+          Text('📅 Service Date: ${lead.serviceDate ?? "N/A"}'),
+          Text('💰 Budget: ${lead.budget ?? "N/A"}'),
+          Text('📝 Details: ${lead.details ?? "N/A"}'),
+        ],
+      ),
+      trailing: lead.isTransferred == '1'
+          ? const Icon(Icons.check_circle, color: Colors.green)
+          : const Icon(Icons.pending, color: Colors.orange),
+    ),
+  );
+}
+
+
+class LeadsTab extends StatefulWidget {
+  const LeadsTab({super.key});
+
+  @override
+  _LeadsTabState createState() => _LeadsTabState();
+}
+
+class _LeadsTabState extends State<LeadsTab> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() =>
+        Provider.of<VendorRegistrationProvider>(context, listen: false)
+            .fetchVendorLeads());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('All Leads')),
+      body: Consumer<VendorRegistrationProvider>(
+        builder: (context, provider, child) {
+          if (provider.getVendorLeads == null) {
+            return Center(child: Text("No leads found"));
+          }
+
+          if (provider.getVendorLeads!.data!.isEmpty) {
+            return Center(child: Text('No leads found'));
+          }
+
+          return ListView.builder(
+            itemCount: provider.getVendorLeads!.data!.length,
+            itemBuilder: (context, index) {
+              final lead = provider.getVendorLeads!.data![index];
+              return Card(
+                margin: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                child: ListTile(
+                  onTap: (){
+                    print('object');
+                    Get.to(
+                        VendorLeadDetailPage(name: lead.name.toString(), phone: lead.number.toString(),
+                            email: lead.email.toString(), id: lead.vcid.toString()),
+                    );
+                  },
+                  title: Text(lead.name.toString(), style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Phone: ${lead.number.toString()}'),
+                      Text('Email: ${lead.email}'),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
 }
 
-class LeadsList extends StatelessWidget {
-  final String tabType;
 
-  const LeadsList({required this.tabType, super.key});
+
+
+
+
+
+class Confirm extends StatefulWidget {
+  const Confirm({super.key});
+
+  @override
+  _ConfirmState createState() => _ConfirmState();
+}
+
+class _ConfirmState extends State<Confirm> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() =>
+        Provider.of<VendorRegistrationProvider>(context, listen: false)
+            .getVendorShowleadaccordingleadstatusApi("2"));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, String>> leads = [
-      {
-        'name': 'Stuti Ghoshal',
-        'date': '08/09/2024',
-        'status': 'Talks in progress',
-        'message': 'hi',
-        'additionalInfo': 'Customer enquired 5+ other vendors',
-      },
-      {
-        'name': 'Arvind Srivastava',
-        'date': '14/05/2023',
-        'status': '',
-        'message': '40 rooms 400PAX full wedding fu...',
-        'additionalInfo': 'Customer enquired 10+ other vendors',
-      },
-      {
-        'name': 'shubh Shagun Shehnai Group',
-        'date': '01/11/2022',
-        'status': '',
-        'message': 'Hello sir am Shahenshah Khan She...',
-        'additionalInfo': 'Customer enquired 10+ other vendors',
-      },
-      {
-        'name': 'MetWedswedding Studio',
-        'date': '16/05/2022',
-        'status': '',
-        'message': 'Hello sir/ma\'am we a Digital Mide...',
-        'additionalInfo': 'Customer enquired 10+ other vendors',
-      },
-    ];
+    return Consumer<VendorRegistrationProvider>(
+      builder: (context, provider, child) {
+        if (provider.getVendorLeads == null) {
+          return const   Center(child: Text("No leads found"));
+        }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(8.0),
-      itemCount: leads.length,
-      itemBuilder: (context, index) {
-        final lead = leads[index];
-        return Card(
-          margin: const EdgeInsets.symmetric(vertical: 8.0),
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(12.0),
-            title: Row(
-              children: [
-                Text(
-                  lead['name']!,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(width: 5),
-                const Icon(Icons.verified, color: Colors.blue, size: 16),
-              ],
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (lead['status']!.isNotEmpty)
-                  Container(
-                    margin: const EdgeInsets.only(top: 8.0, bottom: 4.0),
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(5.0),
-                    ),
-                    child: Text(
-                      lead['status']!,
-                      style: const TextStyle(
-                        fontSize: 12.0,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                Text(
-                  lead['message']!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14.0),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  lead['additionalInfo']!,
-                  style: const TextStyle(color: Colors.grey, fontSize: 12.0),
-                ),
-              ],
-            ),
-            trailing: Text(
-              lead['date']!,
-              style: const TextStyle(fontSize: 12.0, color: Colors.grey),
-            ),
-          ),
+        final leads = provider.getLeadsByStatus(2) ?? [];
+        if (leads.isEmpty) {
+          return const Center(child: Text('No Talk Now leads found'));
+        }
+
+        return ListView.builder(
+          itemCount: leads.length,
+          itemBuilder: (context, index) => buildLeadCard(leads[index]),
         );
       },
     );
   }
 }
+
+class INTalk extends StatefulWidget {
+  const INTalk({super.key});
+
+  @override
+  _INTalkState createState() => _INTalkState();
+}
+
+class _INTalkState extends State<INTalk> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() =>
+        Provider.of<VendorRegistrationProvider>(context, listen: false)
+            .getVendorShowleadaccordingleadstatusApi("1"));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<VendorRegistrationProvider>(
+      builder: (context, provider, child) {
+        if (provider.getVendorLeads == null) {
+          return const   Center(child: Text("No leads found"));
+        }
+
+        final leads = provider.getLeadsByStatus(1) ?? [];
+        if (leads.isEmpty) {
+          return const Center(child: Text('No confirmed leads found'));
+        }
+
+        return ListView.builder(
+          itemCount: leads.length,
+          itemBuilder: (context, index) => buildLeadCard(leads[index]),
+        );
+      },
+    );
+  }
+}
+
+
+class DeclinedTab extends StatefulWidget {
+  const DeclinedTab({super.key});
+
+  @override
+  _DeclinedTabState createState() => _DeclinedTabState();
+}
+
+class _DeclinedTabState extends State<DeclinedTab> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() =>
+        Provider.of<VendorRegistrationProvider>(context, listen: false)
+            .getVendorShowleadaccordingleadstatusApi("3"));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<VendorRegistrationProvider>(
+      builder: (context, provider, child) {
+        if (provider.getVendorLeads == null) {
+          return const   Center(child: Text("No leads found"));
+        }
+
+        final leads = provider.getLeadsByStatus(3) ?? [];
+        if (leads.isEmpty) {
+          return const Center(child: Text('No declined leads found'));
+        }
+
+        return ListView.builder(
+          itemCount: leads.length,
+          itemBuilder: (context, index) => buildLeadCard(leads[index]),
+        );
+      },
+    );
+  }
+}
+
+class ReportsTab extends StatefulWidget {
+  const ReportsTab({super.key});
+
+  @override
+  _ReportsTabState createState() => _ReportsTabState();
+}
+
+class _ReportsTabState extends State<ReportsTab> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() =>
+        Provider.of<VendorRegistrationProvider>(context, listen: false)
+            .getVendorShowleadaccordingleadstatusApi("4"));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<VendorRegistrationProvider>(
+      builder: (context, provider, child) {
+        if (provider.getVendorLeads == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final leads = provider.getLeadsByStatus(4) ?? [];
+        if (leads.isEmpty) {
+          return const   Center(child: Text("No leads found"));
+        }
+
+        return ListView.builder(
+          itemCount: leads.length,
+          itemBuilder: (context, index) => buildLeadCard(leads[index]),
+        );
+      },
+    );
+  }
+}
+
+
 
 

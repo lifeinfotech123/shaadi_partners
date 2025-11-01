@@ -1,39 +1,96 @@
+import 'package:cool_alert/cool_alert.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:provider/provider.dart';
+import 'package:shadi_flutter_master/view/VendorRegistrationForm/showPlanDataStepFour.dart';
+import 'package:shadi_flutter_master/view/vendor_dashboard/vendor_lead_page/vendor_lead_page.dart';
+import 'package:shadi_flutter_master/view/vendor_dashboard/vendor_project_page/vendor_projects_page.dart';
+import 'package:shadi_flutter_master/view/vendor_dashboard/vendor_review_pafe/vendor_review_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:flutter/material.dart';
-import 'package:shadi_flutter_master/widgets/main_app_button.dart';
+import '../../../model/vendor_progressbar_indigator_model.dart';
+import '../../../provider/vendor_registration_provider.dart';
+import '../../welcome_screen.dart';
+import '../vendor_edit_profile.dart';
 
-import 'package:flutter/material.dart';
-
-class VendorHomePage extends StatelessWidget {
+class VendorHomePage extends StatefulWidget {
   const VendorHomePage({Key? key}) : super(key: key);
+
+  @override
+  State<VendorHomePage> createState() => _VendorHomePageState();
+}
+
+
+class _VendorHomePageState extends State<VendorHomePage> {
+  @override
+  void initState() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<VendorRegistrationProvider>(context, listen: false).fetchVendorProgressBar();
+      Provider.of<VendorRegistrationProvider>(context, listen: false).fetchVendorLeads();
+      Provider.of<VendorRegistrationProvider>(context, listen: false).fetchVendorReviews();
+
+    });
+
+    // TODO: implement initState
+    super.initState();
+  }
+  String completionText = '';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+         automaticallyImplyLeading: false,
+        centerTitle: true,
         elevation: 0,
-        backgroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.menu, color: Colors.black87),
-          onPressed: () {},
-        ),
+        backgroundColor: Colors.pink,
         title: const Text(
           'Dashboard',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications_outlined, color: Colors.black87),
-            onPressed: () {},
-          ),
+            onPressed: () {
+              CoolAlert.show(
+                context: context,
+                type: CoolAlertType.confirm, // Change to confirm type
+                title: 'Logout',
+                text: "Are you sure you want to logout?",
+                confirmBtnText: "Yes, Logout",
+                cancelBtnText: "Cancel",
+                showCancelBtn: true, // Show cancel button
+                backgroundColor: Colors.green.shade100,
+                loopAnimation: true,
+                onConfirmBtnTap: () async {
+                  Provider.of<VendorRegistrationProvider>(context, listen: false).clearVendorData();
+                  await clearVendorData();
+                  await logout(context); // Call logout function
+                },
+              );
+            },
+            icon: Icon(Icons.power_settings_new, color: Colors.white),
+          )
         ],
+
       ),
+      // drawer: const VendorHomeScreenDrawer(),
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
           // Profile Section
-          _buildProfileSection(),
+          Consumer<VendorRegistrationProvider>(
+            builder: (context, provider, child) {
+              if (provider.isLoading) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (provider.getVendorProgressBar == null) {
+                return const Center(child: Text("Failed to load data"));
+              }
+
+              return Center(child: _buildProfileSection(provider.getVendorProgressBar!));
+            },
+          ),
           const SizedBox(height: 24),
 
           // Quick Actions
@@ -45,7 +102,7 @@ class VendorHomePage extends StatelessWidget {
           const SizedBox(height: 24),
 
           // Reviews Section
-          _buildReviewsSection(),
+
           const SizedBox(height: 24),
 
           // Upload Albums Section
@@ -58,64 +115,76 @@ class VendorHomePage extends StatelessWidget {
 
           // Membership Section
           _buildMembershipSection(),
+          SizedBox(height: 100,),
         ],
       ),
     );
   }
 
-  Widget _buildProfileSection() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.pink.shade50, Colors.pink.shade100],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  Widget _buildProfileSection(GetVendorProgressBar progress) {
+    int filledFields = progress.filledFieldsCount ?? 0;
+    int totalFields = progress.totalFields ?? 1;
+    double completionPercentage = filledFields / totalFields;
+    completionText = '${(completionPercentage * 100).toStringAsFixed(1)}%';
+
+    return InkWell(
+      onTap: (){
+        Get.to(VendorEditProfile());
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.green.shade50, Colors.green.shade100],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
         ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Profile Completion',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Profile Completion',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
-          ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: 0.67,
-              backgroundColor: Colors.white.withOpacity(0.5),
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.pink.shade400),
-              minHeight: 8,
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: completionPercentage,
+                backgroundColor: Colors.green.withOpacity(0.2),
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.green.shade400),
+                minHeight: 8,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '67% Completed',
-                style: TextStyle(
-                  color: Colors.pink.shade700,
-                  fontWeight: FontWeight.w600,
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${(completionPercentage * 100).toStringAsFixed(1)}% Completed',
+                  style: TextStyle(
+                    color: Colors.green.shade700,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              TextButton.icon(
-                onPressed: () {},
-                icon: Icon(Icons.edit, size: 18, color: Colors.pink.shade700),
-                label: Text(
-                  'Complete Now',
-                  style: TextStyle(color: Colors.pink.shade700),
+                TextButton.icon(
+                  onPressed: () {},
+                  icon: Icon(
+                    completionPercentage == 1.0 ? Icons.check_circle : Icons.info_outline,
+                    size: 18,
+                    color: Colors.green.shade700,
+                  ),
+                  label: Text(
+                    completionPercentage == 1.0 ? 'Profile Complete' : 'Complete Profile',
+                    style: TextStyle(color: Colors.green.shade700),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -135,27 +204,34 @@ class VendorHomePage extends StatelessWidget {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildActionButton(
+                onPressed: (){
+                  Get.to(VendorProjectsPage());
+                },
                 icon: Icons.add_photo_alternate,
                 label: 'Add Photos',
                 color: Colors.blue,
               ),
+
               _buildActionButton(
+                onPressed: (){
+                  Get.to(VendorReviewPage());
+                },
                 icon: Icons.star,
                 label: 'Reviews',
                 color: Colors.amber,
               ),
               _buildActionButton(
-                icon: Icons.insights,
-                label: 'Analytics',
+                onPressed: (){
+                  Get.to(VendorEditProfile());
+                },
+                icon: Icons.edit_road_rounded,
+                label: 'Edit Profile',
                 color: Colors.purple,
               ),
-              _buildActionButton(
-                icon: Icons.message,
-                label: 'Messages',
-                color: Colors.green,
-              ),
+
             ],
           ),
         ),
@@ -167,6 +243,7 @@ class VendorHomePage extends StatelessWidget {
     required IconData icon,
     required String label,
     required Color color,
+    required VoidCallback onPressed,
   }) {
     return Container(
       margin: const EdgeInsets.only(right: 12),
@@ -175,7 +252,7 @@ class VendorHomePage extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () {},
+          onTap: onPressed,
           child: Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 20,
@@ -225,25 +302,61 @@ class VendorHomePage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _StatItem(
-                  value: '0',
-                  label: 'Queries',
-                  sublabel: 'Last 30 days',
-                ),
-                _StatItem(
-                  value: '67%',
-                  label: 'Profile',
-                  sublabel: 'Completion',
-                ),
-                _StatItem(
-                  value: '0',
-                  label: 'Reviews',
-                  sublabel: 'Total',
-                ),
-              ],
+            FutureBuilder(
+              future: Future.wait([
+                Provider.of<VendorRegistrationProvider>(context, listen: false).fetchVendorLeads(),
+                Provider.of<VendorRegistrationProvider>(context, listen: false).fetchVendorReviews(),
+              ]),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  return const Center(child: Text('Error loading data'));
+                } else {
+                  final provider = Provider.of<VendorRegistrationProvider>(context, listen: false);
+
+                  // Get total leads and reviews, ensuring 0 is displayed if empty
+                  final int totalLeads = provider.totalLeads;
+                  final int totalReviews = provider.totalReviews;
+
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            Get.to(VendorLeadPage());
+                          },
+                          child: _StatItem(
+                            value: '$totalLeads', // Ensures 0 is displayed if no leads
+                            label: 'Leads',
+                            sublabel: 'My Leads',
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: _StatItem(
+                          value: completionText,
+                          label: 'Profile',
+                          sublabel: 'Completion',
+                        ),
+                      ),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            Get.to(VendorReviewPage());
+                          },
+                          child: _StatItem(
+                            value: '$totalReviews', // Ensures 0 is displayed if no reviews
+                            label: 'Reviews',
+                            sublabel: 'Total',
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+              },
             ),
           ],
         ),
@@ -251,52 +364,8 @@ class VendorHomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildReviewsSection() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.amber.shade50,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.star, size: 48, color: Colors.amber.shade400),
-          const SizedBox(height: 16),
-          const Text(
-            'Boost Your Credibility',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Get more reviews from your clients to improve visibility',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ElevatedButton.icon(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amber.shade400,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-                ),
-                icon: const Icon(Icons.add),
-                label: const Text('Request Review'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+
+
 
   Widget _buildUploadSection() {
     return Container(
@@ -328,7 +397,9 @@ class VendorHomePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           ElevatedButton.icon(
-            onPressed: () {},
+            onPressed: () {
+              Get.to(VendorProjectsPage());
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
               foregroundColor: Colors.blue.shade400,
@@ -370,23 +441,14 @@ class VendorHomePage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
+                  Text('9415265155'),
+                  const SizedBox(height: 4),
                   const Text(
                     'Our support team is here to help',
                     style: TextStyle(color: Colors.black54),
                   ),
                 ],
               ),
-            ),
-            ElevatedButton(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green.shade400,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
-              ),
-              child: const Text('Contact Us'),
             ),
           ],
         ),
@@ -422,28 +484,27 @@ class VendorHomePage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Text(
-            '₹144,000/year',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.purple.shade700,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _buildFeatureRow('56-93 estimated leads yearly'),
-          _buildFeatureRow('4x more visibility than Starter'),
-          _buildFeatureRow('Premium profile management'),
+          // Text(
+          //   '₹144,000/year',
+          //   style: TextStyle(
+          //     fontSize: 24,
+          //     fontWeight: FontWeight.bold,
+          //     color: Colors.purple.shade700,
+          //   ),
+          // ),
+
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                Get.to(ShowPlanDataStepFour());
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.purple.shade400,
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
-              child: const Text('Upgrade Now'),
+              child: const Text('Upgrade Now',style: TextStyle(color: Colors.white),),
             ),
           ),
         ],
@@ -451,23 +512,24 @@ class VendorHomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureRow(String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Icon(Icons.check_circle, size: 20, color: Colors.purple.shade700),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(fontSize: 14),
-            ),
-          ),
-        ],
-      ),
-    );
+  Future<void> logout(BuildContext context) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.clear(); // Clear all saved data
+
+    Get.offAll(() => WelcomeScreen()); // Navigate to login screen
   }
+
+  Future<void> clearVendorData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('vendorID');
+    await prefs.remove('vendorNAME');
+    await prefs.remove('vendorEMAIL');
+    await prefs.remove('vendorPHONENO');
+    await prefs.clear();
+  }
+
+
+
 }
 
 class _StatItem extends StatelessWidget {
